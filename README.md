@@ -1,107 +1,53 @@
-# Quantitative Analysis of Financial Discourse for Predictive Volatility Modeling
+# Stock sentiment dashboard
 
-A modern Streamlit web app for analyzing stock sentiment using real-time data from Twitter, Reddit, and news sources, combined with technical analysis and company fundamentals.
+A Streamlit prototype for viewing stock-price history alongside sentiment scores from Twitter, Reddit and news text. It contains technical-indicator calculations and provider integrations, **not a volatility forecasting model or validated trading strategy**.
 
----
+## Methods
 
-## Features
-- **User Authentication**: Secure login for dashboard access
-- **Stock Data Visualization**: Interactive charts with technical indicators (RSI, MACD, etc.)
-- **Sentiment Analysis**: Aggregates and analyzes sentiment from Twitter, Reddit, and news
-- **Watchlist**: Track your favorite tickers
-- **Company Info**: Key statistics and profile for each stock
-- **Database Storage**: Saves analysis results for future reference
+- [technical_analysis.py](technical_analysis.py) calculates moving averages, MACD, RSI, Bollinger bands, volume ratios and ATR from price data.
+- [data_fetcher.py](data_fetcher.py) retrieves text through Tweepy, PRAW and NewsAPI; [app.py](app.py) obtains prices and company information through yfinance.
+- [sentiment_analysis.py](sentiment_analysis.py) combines mean VADER compound scores (70%) and TextBlob polarity (30%). These weights are fixed heuristics, not learned or validated here.
+- [database.py](database.py) defines SQLite-backed analysis, user and watchlist tables. The visible watchlist is held in Streamlit session state.
 
----
+## Known issues
 
-## Setup Instructions
+**Do not deploy this as an authenticated service.** The login button currently sets an authenticated flag without verifying credentials, and the `login_required` decorator is a placeholder. The authenticated branch also refers to a username defined only in the other branch.
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/stock-sentiment-dashboard.git
-   cd stock-sentiment-dashboard
-   ```
+Provider errors are returned as text lists and then scored as sentiment. Missing credentials can therefore yield a score for an error message rather than market discussion. Empty price responses and short histories also need handling before indicators can be relied on.
 
-2. **Create and activate a virtual environment (recommended)**
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-   ```
+There is no committed observation dataset, forecasting/backtest result or automated test suite. No API run or browser QA is claimed for this documentation update. Scores are not investment advice or evidence of predictive performance.
 
-3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Local development
 
-4. **Set up your `.env` file** (see below)
+The intended setup below does not fix the issues above. Use an isolated development instance, not a public deployment.
 
-5. **Initialize the database** (optional, usually auto-created)
-   ```bash
-   python -c "from database import init_db; init_db()"
-   ```
-
-6. **Create your first user**
-   - Create a file `create_user_script.py`:
-     ```python
-     from auth import create_user
-     create_user("your_email@example.com", "your_email@example.com", "yourpassword")
-     print("User created!")
-     ```
-   - Run:
-     ```bash
-     python create_user_script.py
-     ```
-
-7. **Run the app**
-   ```bash
-   streamlit run app.py
-   ```
-
----
-
-## Environment Variables (`.env`)
-Create a `.env` file in your project root with the following:
-
-```env
-# Twitter API credentials
-TWITTER_API_KEY=your_twitter_api_key
-TWITTER_API_SECRET=your_twitter_api_secret
-TWITTER_ACCESS_TOKEN=your_twitter_access_token
-TWITTER_ACCESS_TOKEN_SECRET=your_twitter_access_token_secret
-
-# Reddit API credentials
-REDDIT_CLIENT_ID=your_reddit_client_id
-REDDIT_CLIENT_SECRET=your_reddit_client_secret
-REDDIT_USER_AGENT=your_reddit_user_agent
-
-# NewsAPI credentials
-NEWS_API_KEY=your_newsapi_key
+```bash
+git clone https://github.com/Zinga18018/stock-sentiment-dashboard.git
+cd stock-sentiment-dashboard
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -c "from database import init_db; init_db()"
+streamlit run app.py
 ```
 
-**Never commit your `.env` file!**
+On Windows, activate with `.venv\Scripts\activate`. `init_db` creates local tables; it is not called automatically by the app. Sentiment-module import may download the NLTK VADER lexicon.
 
----
+The provider code reads these variables from `.env` or the environment:
 
-## Security Best Practices
-- `.env` and all secrets are in `.gitignore` by default
-- Never hardcode API keys or passwords in code
-- Use strong, unique passwords for user accounts
-- Re-enable authentication before deploying publicly
+```text
+TWITTER_API_KEY
+TWITTER_API_SECRET
+TWITTER_ACCESS_TOKEN
+TWITTER_ACCESS_TOKEN_SECRET
+REDDIT_CLIENT_ID
+REDDIT_CLIENT_SECRET
+REDDIT_USER_AGENT
+NEWS_API_KEY
+```
 
----
+Use only your own authorized credentials, never commit them, and check each provider's access requirements and data-use terms. Creating a database user does not connect the current UI to real authentication.
 
-## Deployment Tips
-- Set environment variables in your cloud provider’s dashboard (not in code)
-- Use a production-ready database for scaling (e.g., PostgreSQL)
-- Monitor API usage to avoid rate limits
-- Comply with all third-party API terms of service
+## License and contributions
 
----
-
-##  License
-MIT License. See [LICENSE](LICENSE) for details.
-
----
-
-## Questions or Contributions?
-Open an issue or pull request on GitHub!
+The original README declares MIT licensing, but no `LICENSE` file is tracked in this checkout. No license terms have been added or changed here. Issues and pull requests are welcome; priorities are authentication, explicit provider-error handling and tests using a rights-cleared frozen fixture.
