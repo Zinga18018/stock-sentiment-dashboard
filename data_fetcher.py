@@ -4,6 +4,9 @@ from newsapi import NewsApiClient
 import os
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Load environment variables
 load_dotenv()
@@ -46,9 +49,9 @@ def fetch_tweets(ticker):
         query = f"${ticker} stock"
         tweets = api.search_tweets(q=query, lang="en", count=100)
         return [tweet.text for tweet in tweets]
-    except Exception as e:
-        print(f"Error fetching tweets: {e}")
-        return ["Error fetching tweets. Please check your Twitter API credentials."]
+    except Exception:
+        logger.warning("Could not fetch tweets.")
+        return []
 
 def fetch_reddit_posts(ticker):
     """Fetch recent Reddit posts about the given ticker."""
@@ -64,9 +67,9 @@ def fetch_reddit_posts(ticker):
                 posts.append(f"{post.title} - r/{subreddit_name}")
         
         return posts
-    except Exception as e:
-        print(f"Error fetching Reddit posts: {e}")
-        return ["Error fetching Reddit posts. Please check your Reddit API credentials."]
+    except Exception:
+        logger.warning("Could not fetch Reddit posts.")
+        return []
 
 def fetch_news(ticker):
     """Fetch recent news articles about the given ticker."""
@@ -83,9 +86,9 @@ def fetch_news(ticker):
         
         return [f"{article['title']} - {article['source']['name']}" 
                 for article in articles['articles']]
-    except Exception as e:
-        print(f"Error fetching news: {e}")
-        return ["Error fetching news. Please check your News API credentials."]
+    except Exception:
+        logger.warning("Could not fetch news.")
+        return []
 
 def fetch_company_info(ticker):
     """Fetch detailed company information."""
@@ -103,4 +106,4 @@ def fetch_company_info(ticker):
         }
     except Exception as e:
         print(f"Error fetching company info: {e}")
-        return {} 
+        return {}
