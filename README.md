@@ -11,15 +11,13 @@ A Streamlit prototype for viewing stock-price history alongside sentiment scores
 
 ## Known issues
 
-**Do not deploy this as an authenticated service.** The login button currently sets an authenticated flag without verifying credentials, and the `login_required` decorator is a placeholder. The authenticated branch also refers to a username defined only in the other branch.
+The app verifies the username and password against the local database before displaying the dashboard or watchlist. This is a local prototype login, not deployment-ready authentication. The JWT and decorator helpers are not used by the UI.
 
-Provider errors are returned as text lists and then scored as sentiment. Missing credentials can therefore yield a score for an error message rather than market discussion. Empty price responses and short histories also need handling before indicators can be relied on.
-
-There is no committed observation dataset, forecasting/backtest result or automated test suite. No API run or browser QA is claimed for this documentation update. Scores are not investment advice or evidence of predictive performance.
+Provider failures and empty results both display `N/A` for that source and are excluded from the saved average. Empty price responses and short histories still need handling before indicators can be relied on. Scores are not investment advice or evidence of predictive performance.
 
 ## Local development
 
-The intended setup below does not fix the issues above. Use an isolated development instance, not a public deployment.
+Use an isolated development instance, not a public deployment. After initializing the database, provision a local user with the existing `auth.create_user` helper before signing in.
 
 ```bash
 git clone https://github.com/Zinga18018/stock-sentiment-dashboard.git
@@ -46,8 +44,8 @@ REDDIT_USER_AGENT
 NEWS_API_KEY
 ```
 
-Use only your own authorized credentials, never commit them, and check each provider's access requirements and data-use terms. Creating a database user does not connect the current UI to real authentication.
+Use only your own authorized credentials, never commit them, and check each provider's access requirements and data-use terms. Use a unique password for each provisioned user.
 
 ## License and contributions
 
-The original README declares MIT licensing, but no `LICENSE` file is tracked in this checkout. No license terms have been added or changed here. Issues and pull requests are welcome; priorities are authentication, explicit provider-error handling and tests using a rights-cleared frozen fixture.
+The original README declares MIT licensing, but no `LICENSE` file is tracked in this checkout. No license terms have been added or changed here. Issues and pull requests are welcome; priorities are deployment hardening and tests using a rights-cleared frozen fixture.
