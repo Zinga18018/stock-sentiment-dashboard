@@ -12,14 +12,12 @@ from sentiment_analysis import analyze_sentiment
 from data_fetcher import fetch_tweets, fetch_reddit_posts, fetch_news
 from technical_analysis import calculate_technical_indicators
 from database import init_db, save_analysis
-from auth import login_required, create_user
+from auth import authenticate_user
 
 # Load environment variables
 load_dotenv()
 
 # Initialize session state
-if 'authenticated' not in st.session_state:
-    st.session_state.authenticated = False
 if 'watchlist' not in st.session_state:
     st.session_state.watchlist = []
 
@@ -50,23 +48,32 @@ with st.sidebar:
     # Theme toggle
     theme = st.radio("Theme", ["Light", "Dark"])
     
-    # Authentication
-    if 'authenticated' not in st.session_state:
-        st.session_state.authenticated = False
-    if not st.session_state.authenticated:
+    # Only a successful database credential check establishes this session.
+    verified_username = st.session_state.get("verified_username")
+    if not verified_username:
         st.subheader("Login")
         username = st.text_input("Username")
         password = st.text_input("Password", type="password")
         if st.button("Login"):
-            # Add proper authentication logic here
-            st.session_state.authenticated = True
-            st.experimental_rerun()
-    else:
-        st.write(f"Welcome, {username}!")
-        if st.button("Logout"):
-            st.session_state.authenticated = False
-            st.experimental_rerun()
-    
+            try:
+                user = authenticate_user(username, password) if username and password else None
+            except Exception:
+                st.error("Login is unavailable. Please try again later.")
+            else:
+                if user:
+                    st.session_state["verified_username"] = user.username
+                    st.rerun()
+                else:
+                    st.error("Invalid username or password.")
+        st.warning("Please log in to access the dashboard.")
+        st.stop()
+
+    st.write(f"Welcome, {verified_username}!")
+    if st.button("Logout"):
+        st.session_state.pop("verified_username", None)
+        st.session_state.pop("watchlist", None)
+        st.rerun()
+
     # Watchlist
     st.subheader("Watchlist")
     new_ticker = st.text_input("Add to watchlist")
@@ -81,10 +88,10 @@ with st.sidebar:
         with col2:
             if st.button("X", key=f"remove_{ticker}"):
                 st.session_state.watchlist.remove(ticker)
-                st.experimental_rerun()
+                st.rerun()
 
 # Main content
-if st.session_state.authenticated:
+if verified_username:
     st.title("📈 Advanced Stock Sentiment Dashboard")
 
     # Ticker input
@@ -158,18 +165,18 @@ if st.session_state.authenticated:
             news = fetch_news(ticker)
             
             # Calculate sentiment scores
-            tweet_sentiment = analyze_sentiment(tweets)
-            reddit_sentiment = analyze_sentiment(reddit_posts)
-            news_sentiment = analyze_sentiment(news)
+            tweet_sentiment = analyze_sentiment(tweets) if tweets else None
+            reddit_sentiment = analyze_sentiment(reddit_posts) if reddit_posts else None
+            news_sentiment = analyze_sentiment(news) if news else None
             
             # Display sentiment scores
             col1, col2, col3 = st.columns(3)
             with col1:
-                st.metric("Twitter Sentiment", f"{tweet_sentiment:.2f}")
+                st.metric("Twitter Sentiment", f"{tweet_sentiment:.2f}" if tweet_sentiment is not None else "N/A")
             with col2:
-                st.metric("Reddit Sentiment", f"{reddit_sentiment:.2f}")
+                st.metric("Reddit Sentiment", f"{reddit_sentiment:.2f}" if reddit_sentiment is not None else "N/A")
             with col3:
-                st.metric("News Sentiment", f"{news_sentiment:.2f}")
+                st.metric("News Sentiment", f"{news_sentiment:.2f}" if news_sentiment is not None else "N/A")
             
             # Display recent social media posts
             st.subheader("Recent Social Media Posts")
@@ -206,15 +213,11 @@ if st.session_state.authenticated:
                 st.write(f"Dividend Yield: {info.get('dividendYield', 0)*100:.2f}%")
                 st.write(f"52 Week High: ${info.get('fiftyTwoWeekHigh', 0):.2f}")
             
-            # Save analysis to database
+            # Save analysis; unavailable sources are not neutral scores.
+            scores = [score for score in (tweet_sentiment, reddit_sentiment, news_sentiment) if score is not None]
             save_analysis(ticker, {
                 'price': hist['Close'][-1],
-                'sentiment': (tweet_sentiment + reddit_sentiment + news_sentiment) / 3,
+                'sentiment': sum(scores) / len(scores) if scores else None,
                 'volume': hist['Volume'][-1],
                 'timestamp': datetime.now()
             })
-else:
-    st.warning("Please login to access the dashboard.")
-
-# Temporary workaround
-# create_user("your_email@example.com", "your_email@example.com", "yourpassword")

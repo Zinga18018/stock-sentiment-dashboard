@@ -1,6 +1,7 @@
 from passlib.context import CryptContext
 from jose import JWTError, jwt
 from datetime import datetime, timedelta
+from contextlib import closing
 from typing import Optional
 import os
 from dotenv import load_dotenv
@@ -38,13 +39,12 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
 
 def authenticate_user(username: str, password: str):
     """Authenticate a user."""
-    db = next(get_db())
-    user = db.query(User).filter(User.username == username).first()
-    if not user:
-        return False
-    if not verify_password(password, user.hashed_password):
-        return False
-    return user
+    with closing(get_db()) as sessions:
+        db = next(sessions)
+        user = db.query(User).filter(User.username == username).first()
+        if not user or not verify_password(password, user.hashed_password):
+            return False
+        return user
 
 def create_user(username: str, email: str, password: str):
     """Create a new user."""
@@ -66,4 +66,4 @@ def login_required(func):
         # This is a placeholder for actual authentication logic
         # In a real application, you would check the session or token
         return func(*args, **kwargs)
-    return wrapper 
+    return wrapper
